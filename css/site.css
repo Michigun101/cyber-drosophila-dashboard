@@ -66,6 +66,27 @@ body {
   display: block; height: 100%; transform: scaleX(0); transform-origin: 0 50%;
   background: linear-gradient(90deg, #22d3ee, #a78bfa, #e879f9); box-shadow: 0 0 12px rgba(34, 211, 238, .6);
 }
+.nav-burger { display: grid; }
+@media (min-width: 960px) { .nav-burger { display: none; } }
+.nav-menu {
+  position: absolute; left: 16px; right: 16px; top: calc(var(--nav-h) - 8px); z-index: 60;
+  padding: 8px; display: grid; gap: 2px; border-radius: 18px;
+  border: 1px solid rgba(148, 163, 184, .14); background: rgba(8, 12, 24, .96);
+  -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: 0 26px 50px -26px rgba(0, 0, 0, .95); animation: menu-in .28s var(--ease);
+}
+@keyframes menu-in { from { opacity: 0; transform: translateY(-8px); } }
+.nav-menu a {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 14px; border-radius: 12px; font-size: 14px; color: #cbd5e1;
+  transition: color .3s var(--ease), background-color .3s var(--ease);
+}
+.nav-menu a:hover, .nav-menu a.is-active { color: #a5f3fc; background: rgba(34, 211, 238, .09); }
+.nav-menu .nav-live-m {
+  display: flex; align-items: center; gap: 9px; margin-top: 4px; padding: 12px 14px 6px;
+  border-top: 1px solid rgba(148, 163, 184, .1); font-size: 12.5px; color: #64748b; font-variant-numeric: tabular-nums;
+}
+@media (min-width: 960px) { .nav-menu { display: none; } }
 
 /* Первый экран */
 .hero { position: relative; isolation: isolate; overflow-x: clip; padding: 52px 0 8px; }

@@ -45,7 +45,7 @@
   <symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></symbol>
   <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></symbol>
-  <symbol id="i-move" viewBox="0 0 24 24"><path d="M5 9l-3 3 3 3M19 9l3 3-3 3M2 12h20"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
   <symbol id="i-github" viewBox="0 0 16 16"><path fill="currentColor" stroke="none" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></symbol>
   <symbol id="i-fly" viewBox="0 0 24 24"><ellipse cx="12" cy="14.5" rx="3" ry="5.5" fill="currentColor" stroke="none"/><circle cx="12" cy="7" r="2.4" fill="currentColor" stroke="none"/><path d="M10 11C5 6 1.5 9 3 12.5S8.5 13.5 10 12M14 11c5-5 8.5-2 7 1.5S15.5 13.5 14 12" stroke-width="1.3"/></symbol>
 </svg>
@@ -64,7 +64,14 @@
     <div class="nav-right">
       <span class="live-pill" title="Последнее значение"><span class="pulse-dot"></span><span id="nav-live">Ухта · —</span></span>
       <a class="icon-btn" href="https://github.com/Michigun101/cyber-drosophila-dashboard" target="_blank" rel="noopener" aria-label="Код сайта на GitHub"><svg class="i"><use href="#i-github"/></svg></a>
+      <button id="nav-burger" class="icon-btn nav-burger" aria-label="Разделы сайта" aria-expanded="false" aria-controls="nav-menu"><svg class="i"><use href="#i-menu"/></svg></button>
     </div>
+  </div>
+  <div id="nav-menu" class="nav-menu" hidden>
+    <a href="#sim">Симуляция<svg class="i i-sm"><use href="#i-arrow"/></svg></a>
+    <a href="#neuro">Нейропроекция<svg class="i i-sm"><use href="#i-arrow"/></svg></a>
+    <a href="#how">Как это работает<svg class="i i-sm"><use href="#i-arrow"/></svg></a>
+    <span class="nav-live-m"><span class="pulse-dot"></span><span id="nav-live-m">Ухта · —</span></span>
   </div>
   <div class="nav-progress" aria-hidden="true"><i id="nav-progress"></i></div>
 </header>
@@ -105,8 +112,8 @@
       <div class="reveal" style="--d:.08s">
         <div id="mode-tabs" class="seg" role="group" aria-label="Источник данных">
           <span id="tab-indicator"></span>
-          <button id="tab-weather" class="tab-btn tab-active"><svg class="i i-sm"><use href="#i-cloud"/></svg>Погода · Ухта</button>
-          <button id="tab-finance" class="tab-btn text-slate-400 hover:text-slate-200"><svg class="i i-sm"><use href="#i-trend"/></svg>Финансовый рынок</button>
+          <button id="tab-weather" class="tab-btn tab-active" aria-pressed="true"><svg class="i i-sm"><use href="#i-cloud"/></svg>Погода · Ухта</button>
+          <button id="tab-finance" class="tab-btn text-slate-400 hover:text-slate-200" aria-pressed="false"><svg class="i i-sm"><use href="#i-trend"/></svg>Финансовый рынок</button>
         </div>
       </div>
     </div>
@@ -435,13 +442,24 @@
   addEventListener('resize', onScroll);
   onScroll();
 
-  const links = [...document.querySelectorAll('.nav-links a')];
+  const links = [...document.querySelectorAll('.nav-links a, .nav-menu a')];
   const spy = new IntersectionObserver(entries => {
     for (const e of entries) {
       if (e.isIntersecting) links.forEach(a => a.classList.toggle('is-active', a.hash === '#' + e.target.id));
     }
   }, { rootMargin: '-40% 0px -55% 0px' });
   document.querySelectorAll('#top, main > section').forEach(s => spy.observe(s));
+
+  const burger = $('nav-burger'), menu = $('nav-menu');
+  const setMenu = open => {
+    burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+    menu.hidden = !open;
+  };
+  burger.addEventListener('click', e => { e.stopPropagation(); setMenu(menu.hidden); });
+  menu.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
+  document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target)) setMenu(false); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); burger.focus(); } });
+  addEventListener('resize', () => { if (innerWidth >= 960 && !menu.hidden) setMenu(false); });
 
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
     let raf = 0, last = null;
@@ -467,11 +485,13 @@
   };
   ranges.forEach(r => r.addEventListener('input', paint));
   paint();
-  let slide = 0;
+  let slide = 0, slideId = 0;
   presets.forEach(b => b.addEventListener('click', () => {
     const from = ranges.map(r => +r.value);
     const to = ranges.map(() => (b.dataset.preset === 'random' ? Math.round(Math.random() * 200) : +b.dataset.preset));
+    const id = ++slideId;
     const set = k => {
+      if (id !== slideId) return;
       ranges.forEach((r, i) => { r.value = Math.round(from[i] + (to[i] - from[i]) * k); });
       ranges[0].dispatchEvent(new Event('input'));
     };
@@ -484,6 +504,7 @@
       if (k < 1) slide = requestAnimationFrame(step);
     };
     slide = requestAnimationFrame(step);
+    setTimeout(() => set(1), 700);
   }));
 
   if (motion) {
@@ -500,6 +521,7 @@
           if (k < 1) requestAnimationFrame(step);
         };
         requestAnimationFrame(step);
+        setTimeout(() => { el.textContent = to.toLocaleString('ru-RU'); }, 2200);
       }
     }, { threshold: 0.5 });
     counters.forEach(el => io.observe(el));
@@ -818,6 +840,7 @@ function renderLive() {
   $('live-value').textContent = value;
   $('live-time').textContent = d ? 'обновлено в ' + new Date(d.t).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : 'загрузка…';
   $('nav-live').textContent = `${CFG[mode].short} · ${value}`;
+  $('nav-live-m').textContent = `${CFG[mode].short} · ${value}`;
 }
 
 function drawReality(d) {
@@ -952,6 +975,7 @@ const tweens = new WeakMap();
 function countTo(el, to, fmt) {
   const prev = tweens.get(el);
   cancelAnimationFrame(prev?.raf);
+  clearTimeout(prev?.timer);
   const from = prev?.to ?? 0, tw = { to }, t0 = performance.now();
   tweens.set(el, tw);
   if (reduceMotion) {
@@ -964,6 +988,7 @@ function countTo(el, to, fmt) {
     if (k < 1) tw.raf = requestAnimationFrame(step);
   };
   tw.raf = requestAnimationFrame(step);
+  tw.timer = setTimeout(() => { el.textContent = fmt(to); }, 900);
 }
 
 const TREND = {
@@ -1063,6 +1088,8 @@ async function setMode(m) {
   $('tab-weather').classList.toggle('text-slate-400', !isW);
   $('tab-finance').classList.toggle('tab-active', !isW);
   $('tab-finance').classList.toggle('text-slate-400', isW);
+  $('tab-weather').setAttribute('aria-pressed', String(isW));
+  $('tab-finance').setAttribute('aria-pressed', String(!isW));
   moveTabIndicator();
   $('chart-mode').textContent = CFG[m].chart;
   ['vision', 'odor', 'humidity'].forEach((k, i) => {
