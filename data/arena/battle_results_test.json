@@ -1,0 +1,74 @@
+{
+  "meta": {
+    "project": "CyberFly Arena",
+    "judge": "Участник 6",
+    "models": [
+      "Random (монетка)",
+      "Naive",
+      "SMA-5",
+      "CyberFly (муха)"
+    ]
+  },
+  "events": [
+    {
+      "ts": "2026-12-12T10:07:43.740676+00:00",
+      "step": "load_benchmark",
+      "data": {
+        "tag": "test",
+        "benchmark": "weather_benchmark_100.csv",
+        "points": 100,
+        "valid_targets": 98
+      }
+    },
+    {
+      "ts": "2026-12-12T10:07:43.751631+00:00",
+      "step": "load_fly_predictions",
+      "data": {
+        "tag": "test",
+        "fallback": "random"
+      }
+    },
+    {
+      "ts": "2026-12-12T10:07:43.805667+00:00",
+      "step": "battle",
+      "data": {
+        "tag": "test",
+        "leaderboard": [
+          {
+            "место": "🥇",
+            "model": "Random (монетка)",
+            "MAE": 1.0689,
+            "RMSE": 1.3677,
+            "Directional Accuracy, %": 51.0,
+            "Balanced Accuracy, %": 51.0
+          },
+          {
+            "место": "🥈",
+            "model": "CyberFly (муха)",
+            "MAE": 1.0689,
+            "RMSE": 1.3677,
+            "Directional Accuracy, %": 51.0,
+            "Balanced Accuracy, %": 51.0
+          },
+          {
+            "место": "🥉",
+            "model": "SMA-5",
+            "MAE": 2.0011,
+            "RMSE": 2.352,
+            "Directional Accuracy, %": 31.6,
+            "Balanced Accuracy, %": 31.6
+          },
+          {
+            "место": " 4.",
+            "model": "Naive",
+            "MAE": 0.9353,
+            "RMSE": 1.1345,
+            "Directional Accuracy, %": 29.6,
+            "Balanced Accuracy, %": 30.2
+          }
+        ],
+        "champion": "Random (монетка)"
+      }
+    }
+  ]
+}
