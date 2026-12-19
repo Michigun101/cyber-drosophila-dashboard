@@ -366,7 +366,7 @@
       <li class="card reveal" style="--c:#a3e635; --d:.24s">
         <div class="step-top"><span class="step-icon"><svg class="i"><use href="#i-check"/></svg></span><span class="step-num">04</span></div>
         <h3 class="step-title">Прогноз и проверка</h3>
-        <p class="step-text">Муха продолжает недавний тренд, и чем выше активность MN9, тем смелее прогноз. Его сравнивают с реальностью и с наивным прогнозом <b>«последнее значение»</b>.</p>
+        <p class="step-text">Муха смешивает быстрый отклик зрения и медленный след запаха, находит в истории повторяющийся ритм (гигрорецепторы) и добавляет немного шума. Чем выше активность MN9, тем увереннее прогноз. Его сравнивают с реальностью и наивным прогнозом <b>«последнее значение»</b>.</p>
       </li>
     </ol>
   </div>
@@ -959,13 +959,105 @@ async function refresh(m) {
   }
 }
 
+function fitLine(ys) {
+  const n = ys.length;
+  let sx = 0, sy = 0, sxx = 0, sxy = 0;
+  for (let i = 0; i < n; i++) { sx += i; sy += ys[i]; sxx += i * i; sxy += i * ys[i]; }
+  const den = n * sxx - sx * sx;
+  const b = den ? (n * sxy - sx * sy) / den : 0;
+  return { a: (sy - b * sx) / n, b };
+}
+
+function solveLinear(A, b) {
+  const n = b.length, M = A.map((row, i) => [...row, b[i]]);
+  for (let c = 0; c < n; c++) {
+    let p = c;
+    for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    [M[c], M[p]] = [M[p], M[c]];
+    if (Math.abs(M[c][c]) < 1e-12) return null;
+    for (let r = 0; r < n; r++) if (r !== c) {
+      const k = M[r][c] / M[c][c];
+      for (let j = c; j <= n; j++) M[r][j] -= k * M[c][j];
+    }
+  }
+  return M.map((row, i) => row[n] / row[i]);
+}
+
+function fitCycle(ys, p) {
+  const n = ys.length, A = Array.from({ length: 4 }, () => [0, 0, 0, 0]), b = [0, 0, 0, 0];
+  for (let i = 0; i < n; i++) {
+    const r = [1, i, Math.cos(2 * Math.PI * i / p), Math.sin(2 * Math.PI * i / p)];
+    for (let a = 0; a < 4; a++) {
+      b[a] += r[a] * ys[i];
+      for (let c = 0; c < 4; c++) A[a][c] += r[a] * r[c];
+    }
+  }
+  const c = solveLinear(A, b);
+  if (!c) return null;
+  let sse = 0;
+  for (let i = 0; i < n; i++) {
+    const e = ys[i] - (c[0] + c[1] * i + c[2] * Math.cos(2 * Math.PI * i / p) + c[3] * Math.sin(2 * Math.PI * i / p));
+    sse += e * e;
+  }
+  return { c, sse };
+}
+
+function findCycle(ys) {
+  const n = ys.length;
+  if (n < 8) return null;
+  const line = fitLine(ys);
+  let sse0 = 0;
+  for (let i = 0; i < n; i++) { const e = ys[i] - line.a - line.b * i; sse0 += e * e; }
+  if (sse0 < 1e-9) return null;
+  let best = null;
+  for (let p = 3; p <= 12 && n >= 2 * p + 1; p++) {
+    const fit = fitCycle(ys, p);
+    if (!fit) continue;
+    const gain = (sse0 - fit.sse) / sse0;
+    if (!best || gain > best.gain) best = { p, c: fit.c, gain };
+  }
+  return best && best.gain >= 0.12 ? best : null;
+}
+
+function seededNoise(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t = (t + Math.imul(t ^ (t >>> 7), t | 61)) >>> 0;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 function predict(truth, split, s) {
-  const fid = 0.3 + 0.6 * drive(s);
-  const from = Math.max(0, split - 7);
-  const slope = (truth[split - 1] - truth[from]) / Math.max(1, split - 1 - from);
-  const last = truth[split - 1];
+  // Зрение задаёт быстрый отклик, запах — память о тренде,
+  // влажность — чувствительность к повторяющемуся ритму ряда.
+  const H = truth.slice(0, split), n = H.length, last = H[n - 1];
+  const { vision, odor, humidity } = s;
+  const d = drive(s), fid = 0.3 + 0.6 * d;
+  const gate = 1 / (1 + Math.exp(-(d - (MN9_OUT - HZ_MIN) / (HZ_MAX - HZ_MIN)) * 10));
+  const vol = mean(H.slice(1).map((x, i) => Math.abs(x - H[i]))) || Math.abs(last) * 0.01 || 1;
+  const wf = 0.25 + 0.5 * vision, ws = 0.25 + 0.5 * odor;
+  const fast = fitLine(H.slice(-Math.min(4, n))).b;
+  const slow = fitLine(H.slice(-Math.min(10, n))).b;
+  const trend = (wf * fast + ws * slow) / (wf + ws);
+  const conf = 0.35 + 0.65 * d;
+  const phi = 0.45 + 0.3 * humidity + 0.12 * gate;
+  const cyc = findCycle(H);
+  const cycAmp = cyc ? (0.35 + 0.65 * humidity) * Math.min(1, cyc.gain * 2) : 0;
+  const rnd = seededNoise((split * 7919 + Math.round(last * 100) * 31 +
+    Math.round(vision * 20) * 101 + Math.round(odor * 20) * 211 + Math.round(humidity * 20) * 307) >>> 0);
   const pred = new Array(truth.length).fill(null);
-  for (let i = split; i < truth.length; i++) pred[i] = last + slope * (i - split + 1) * fid;
+  let grow = 0;
+  for (let h = 1; split + h <= truth.length; h++) {
+    const i = split + h - 1;
+    grow += phi ** (h - 1);
+    let v = last + trend * conf * grow;
+    if (cyc) v += (cyc.c[2] * Math.cos(2 * Math.PI * i / cyc.p) + cyc.c[3] * Math.sin(2 * Math.PI * i / cyc.p)) * cycAmp;
+    v += (rnd() * 2 - 1) * vol * (1 - fid) * Math.sqrt(h) * 0.5;
+    pred[i] = v;
+  }
   return pred;
 }
 
